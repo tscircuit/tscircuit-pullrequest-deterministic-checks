@@ -32,6 +32,7 @@ Recurring comments from ShiboSoftwareDev and seveibar on @0hmX's tscircuit PRs, 
 | `correctness/possible-division-by-zero` | "this divides by distance without guarding against zero-length segments" (Shibo) | [pcb-viewer#1234](https://github.com/tscircuit/pcb-viewer/pull/1234#discussion_r4725626111) |
 | `tests/keep-tests-shallow` | “keep testing shallow” (Seve): show the assertions directly instead of hiding them in a loop or helper. | [format-si-unit#35](https://github.com/tscircuit/format-si-unit/pull/35#pullrequestreview-6225492048) |
 | `props/prefer-object-refinement` | Seve asked to keep the standard Zod object shape and use a refinement for cross-field validation. Props-only advisory: newly added exported inline object unions. | [props#1106](https://github.com/tscircuit/props/pull/1106#pullrequestreview-6223608050) |
+| `pr/no-stacked-pr` | User-requested blocking rule for Props and Circuit JSON only. A PR may not target the head of another open PR in the same repository. Ordinary non-main bases without an open parent are not flagged. | General |
 
 ## Not automatable (judgment)
 

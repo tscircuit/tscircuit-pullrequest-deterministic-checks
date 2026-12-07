@@ -10,6 +10,7 @@ import { sharedShapeChecks } from "./checks/shared-shape-checks"
 import { diffLineChecks } from "./checks/diff-line-checks"
 import { handbookLineChecks } from "./checks/handbook-line-checks"
 import { packageJsonChecks } from "./checks/package-json-checks"
+import { noStackedPrCheck } from "./checks/no-stacked-pr-check"
 import { prBodyChecks } from "./checks/pr-body-checks"
 import { propsSchemaCheck } from "./checks/props-schema-check"
 import { ciWorkflowChecks } from "./checks/ci-workflow-checks"
@@ -39,6 +40,7 @@ export const allChecks: Check[] = [
   ...sharedShapeChecks,
   ...measurementUnitChecks,
   propsSchemaCheck,
+  noStackedPrCheck,
   ...prBodyChecks,
 ]
 

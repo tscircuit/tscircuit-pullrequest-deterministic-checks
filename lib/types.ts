@@ -33,6 +33,8 @@ export interface PrMetadata {
   body: string
   authorLogin: string
   baseSha: string
+  /** Live base branch name, if supplied by the PR source. */
+  baseRefName?: string
   headSha: string
   /** Bodies of comments the PR author left on their own PR */
   authorCommentBodies: string[]
