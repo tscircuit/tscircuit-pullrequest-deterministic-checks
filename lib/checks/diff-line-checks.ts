@@ -1,5 +1,9 @@
 import type { AddedLine, Check, Finding } from "../types"
 import {
+  getDependencyVersions,
+  type PackageName,
+} from "../utils/get-dependency-versions"
+import {
   createLinePatternCheck,
   getCodeChanges,
   isCommentLine,
@@ -92,28 +96,8 @@ const commentDensity: Check = {
   },
 }
 
-type PackageName = string
-
-const DEPENDENCY_LINE_PATTERN =
-  /^\s*-?\s*["']?(@?[\w./-]+?)(?:@[^"':\s]+)?["']?\s*:\s*["']([^"']+)["']/
 const INDIVIDUAL_TSCIRCUIT_PACKAGE_PATTERN =
   /^@tscircuit\/(core|props|footprinter|schematic-symbols|checks)$/
-
-function getDependencyVersions(lines: string[]): Map<PackageName, string> {
-  const versionsByName = new Map<PackageName, string>()
-  for (const text of lines) {
-    const match = text.match(DEPENDENCY_LINE_PATTERN)
-    if (
-      match &&
-      !/^(version|name|description|main|types|module|type|license)$/.test(
-        match[1]!,
-      )
-    ) {
-      versionsByName.set(match[1]!, match[2]!)
-    }
-  }
-  return versionsByName
-}
 
 const DEPENDENCY_SECTION_NAMES = [
   "dependencies",
@@ -168,16 +152,23 @@ const dependencyChanges: Check = {
           )
         : null
       // only lines that really are dependency declarations in the new package.json
-      const newVersions = declaredDependencies
-        ? new Map(
-            [...addedVersions].filter(([packageName, version]) =>
-              declaredDependencies.has(`${packageName}@${version}`),
-            ),
-          )
-        : addedVersions
-      for (const [packageName, newVersion] of newVersions) {
-        const oldVersion = oldVersions.get(packageName)
-        if (oldVersion === newVersion) continue
+      const newPairs: [PackageName, string][] = []
+      for (const [packageName, versions] of addedVersions) {
+        for (const version of versions) {
+          if (
+            !declaredDependencies ||
+            declaredDependencies.has(`${packageName}@${version}`)
+          ) {
+            newPairs.push([packageName, version])
+          }
+        }
+      }
+      for (const [packageName, newVersion] of newPairs) {
+        const previousVersions = oldVersions.get(packageName)
+        if (previousVersions?.has(newVersion)) continue
+        const oldVersion = previousVersions
+          ? [...previousVersions][0]
+          : undefined
         if (/^(https?:|github:|git\+|file:|link:)|\.tgz$/.test(newVersion)) {
           findings.push({
             checkId: "deps/no-url-deps",

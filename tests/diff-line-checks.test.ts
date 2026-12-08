@@ -41,3 +41,62 @@ test("flags URL dependencies, manual circuit-json filtering, CI-skipped tests an
   expect(checkIds).toContain("tests/must-run-in-ci")
   expect(checkIds).toContain("comments/ai-artifacts")
 })
+
+test("flags URL dependencies even when the same package name appears again later in package.json", async () => {
+  const diffText = [
+    "diff --git a/package.json b/package.json",
+    "--- a/package.json",
+    "+++ b/package.json",
+    "@@ -1,0 +1,2 @@",
+    '+    "my-tool": "file:../my-tool",',
+    '+    "my-tool": "dist/cli.js",',
+  ].join("\n")
+  const checkIds = await getCheckIds(
+    createMemorySource({
+      files: {
+        ...plopRepoFiles,
+        "package.json": JSON.stringify({
+          ...JSON.parse(plopRepoFiles["package.json"]),
+          dependencies: {
+            "my-tool": "file:../my-tool",
+          },
+          bin: {
+            "my-tool": "dist/cli.js",
+          },
+        }),
+      },
+      diffText,
+    }),
+  )
+  expect(checkIds).toContain("deps/no-url-deps")
+})
+
+test("flags URL dependencies when a package appears in multiple dependency sections", async () => {
+  const diffText = [
+    "diff --git a/package.json b/package.json",
+    "--- a/package.json",
+    "+++ b/package.json",
+    "@@ -1,0 +1,2 @@",
+    '+    "my-lib": "file:../my-lib",',
+    '+    "my-lib": "^1.0.0",',
+  ].join("\n")
+  const checkIds = await getCheckIds(
+    createMemorySource({
+      files: {
+        ...plopRepoFiles,
+        "package.json": JSON.stringify({
+          ...JSON.parse(plopRepoFiles["package.json"]),
+          dependencies: {
+            "my-lib": "file:../my-lib",
+          },
+          devDependencies: {
+            "my-lib": "^1.0.0",
+          },
+        }),
+      },
+      diffText,
+    }),
+  )
+  expect(checkIds).toContain("deps/no-url-deps")
+  expect(checkIds).toContain("deps/unneeded-bumps")
+})
