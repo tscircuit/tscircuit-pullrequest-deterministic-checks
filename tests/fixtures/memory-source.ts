@@ -20,7 +20,7 @@ export function createMemorySource(params: {
     pr: params.pr
       ? {
           url: "https://github.com/tscircuit/example/pull/1",
-          repoFullName: "tscircuit/example",
+          repoFullName: params.repoFullName ?? "tscircuit/example",
           number: 1,
           title: "",
           body: "",
