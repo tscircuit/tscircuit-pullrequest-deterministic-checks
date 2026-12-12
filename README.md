@@ -58,6 +58,13 @@ bun "$CHECKER_REPO/lib/cli/check.ts" --pr tscircuit/core#5888 --at c9abe2fd45212
 
 `handbook/review-undefined-signature` is an advisory warning across repositories when added TypeScript function annotations explicitly accept or return `undefined`. It covers direct types, unions, inline parameter object fields, and `Promise<T | undefined>`. It does not flag plain `?` optional parameters, standalone stored-data types, inferred types, or untouched annotation lines. Expected absence (such as a lookup miss) can be correct; prefer a required input when the caller can handle absence, or a distinct error when the operation actually failed.
 
+## One function per file
+
+`handbook/one-function-per-file` reports an error in a changed source file
+that defines more than one top-level implementation function, including
+private helpers. This applies even if only the body changed. It excludes
+nested callbacks, class methods, ambient declarations and overload signatures.
+
 ## Shallow tests
 
 `tests/keep-tests-shallow` warns on new assertion loops inside tests or on
@@ -66,6 +73,12 @@ assertions hidden in helpers declared in a test file. Prefer direct
 visible. Setup-only loops, helpers that just build fixtures, and built-in
 `test.each` are not flagged. This is a heuristic for conventional
 `.test.*` and `.spec.*` JS/TS files, not a CI gate.
+
+`tests/one-scenario-per-test` separately warns about consecutive direct
+assertions that call the same function with different literal inputs and the
+same equality matcher. It is a narrow heuristic, not proof of separate
+scenarios. Multiple assertions about a single result and named `test.each`
+cases are fine.
 
 ## Code-mode API
 

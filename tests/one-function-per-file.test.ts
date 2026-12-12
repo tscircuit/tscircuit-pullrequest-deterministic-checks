@@ -67,7 +67,7 @@ test("flags a function inserted before an existing implementation", async () => 
   expect(findings).toEqual([expect.objectContaining({ checkId, line: 1 })])
 })
 
-test("does not flag implementation-only edits to a file with existing functions", async () => {
+test("flags implementation-only edits to a file with existing functions", async () => {
   const { findings } = await checkExample(
     "function first() {\n  return 2\n}\nfunction second() {}",
     [
@@ -82,5 +82,5 @@ test("does not flag implementation-only edits to a file with existing functions"
       " function second() {}",
     ].join("\n"),
   )
-  expect(findings).toEqual([])
+  expect(findings).toEqual([expect.objectContaining({ checkId, line: 1 })])
 })

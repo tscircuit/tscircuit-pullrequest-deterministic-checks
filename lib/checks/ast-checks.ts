@@ -5,7 +5,7 @@ import { isCheckedCodeFile } from "../utils/line-check-helpers"
 import { listTopLevelFunctionDefinitions } from "../utils/list-top-level-function-definitions"
 
 /** Bump when the AST rules change so cached results are recomputed. */
-const AST_RULES_VERSION = "3"
+const AST_RULES_VERSION = "4"
 
 interface AstViolation {
   checkId:
@@ -159,15 +159,15 @@ function findAstViolations(params: {
   }
   visitNode(sourceFile, ctx)
   const definitions = listTopLevelFunctionDefinitions(sourceFile)
-  if (definitions.length > 1) {
-    for (const { node, definition } of definitions) {
-      ctx.violations.push({
-        checkId: "handbook/one-function-per-file",
-        line: getLine(definition, ctx),
-        signatureEndLine: getSignatureEndLine(node, ctx),
-        message: `File defines ${definitions.length} top-level functions; move the extra functions to separate files`,
-      })
-    }
+  const firstDefinition = definitions[0]
+  if (definitions.length > 1 && firstDefinition) {
+    const { node, definition } = firstDefinition
+    ctx.violations.push({
+      checkId: "handbook/one-function-per-file",
+      line: getLine(definition, ctx),
+      signatureEndLine: getSignatureEndLine(node, ctx),
+      message: `Touched file defines ${definitions.length} top-level functions; move the extra functions to separate files`,
+    })
   }
 
   if (/(^|\/)index\.tsx?$/.test(params.filePath)) {
@@ -199,8 +199,8 @@ function getCachedAstViolations(params: {
 }
 
 /**
- * Parses each changed file in full but only reports violations that start on
- * an added line, so you are not blamed for code you did not touch.
+ * Parse changed files in full. The function-count rule is file-wide; other
+ * AST rules generally report only newly touched signatures.
  */
 const astHandbookChecks: Check = {
   checkId: "handbook/ast",
@@ -222,11 +222,9 @@ const astHandbookChecks: Check = {
         filePath: changedFile.filePath,
         content,
       })
-      let reportedFunctionCount = false
       for (const violation of violations) {
         const isFunctionCountRule =
           violation.checkId === "handbook/one-function-per-file"
-        if (isFunctionCountRule && reportedFunctionCount) continue
         const isEntrypointRule =
           violation.checkId === "handbook/entrypoint-pollution"
         const touchesSignature = addedLineNumbers.some(
@@ -234,8 +232,9 @@ const astHandbookChecks: Check = {
             lineNumber >= violation.line &&
             lineNumber <= violation.signatureEndLine,
         )
-        if (!isEntrypointRule && !touchesSignature) continue
-        if (isFunctionCountRule) reportedFunctionCount = true
+        if (!isEntrypointRule && !isFunctionCountRule && !touchesSignature) {
+          continue
+        }
         findings.push({
           checkId: violation.checkId,
           level: isEntrypointRule ? "warn" : "error",
