@@ -28,9 +28,10 @@ Recurring comments from ShiboSoftwareDev and seveibar on @0hmX's tscircuit PRs, 
 | `core/no-new-inflator-components` | "do we really need a new component for this?" (Shibo) | [core#5888](https://github.com/tscircuit/core/pull/5888#discussion_r4691041588) |
 | `handbook/review-undefined-signature` | "this should be required so you don't return undefined since it's not a route length" (Shibo) | [core#5888](https://github.com/tscircuit/core/pull/5888#discussion_r4691819133) |
 | `docs/review-readme-change` | Seve asked the author to self-review and pointed to the README change. | [pcb-viewer#1234](https://github.com/tscircuit/pcb-viewer/pull/1234#pullrequestreview-6090744804) |
-| `handbook/one-function-per-file` | User-requested blocking rule: keep top-level function implementations in separate files. It only reports when the diff changes a definition or its signature. | General |
+| `handbook/one-function-per-file` | User-requested blocking rule: keep top-level function implementations in separate files. It reports file-wide for changed source files, including body-only edits and private top-level helpers. | General |
 | `correctness/possible-division-by-zero` | "this divides by distance without guarding against zero-length segments" (Shibo) | [pcb-viewer#1234](https://github.com/tscircuit/pcb-viewer/pull/1234#discussion_r4725626111) |
 | `tests/keep-tests-shallow` | “keep testing shallow” (Seve): show the assertions directly instead of hiding them in a loop or helper. | [format-si-unit#35](https://github.com/tscircuit/format-si-unit/pull/35#pullrequestreview-6225492048) |
+| `tests/one-scenario-per-test` | User-requested advisory warning: split independent literal input cases while keeping assertions about one outcome together. | General |
 | `props/prefer-object-refinement` | Seve asked to keep the standard Zod object shape and use a refinement for cross-field validation. Props-only advisory: newly added exported inline object unions. | [props#1106](https://github.com/tscircuit/props/pull/1106#pullrequestreview-6223608050) |
 
 ## Not automatable (judgment)

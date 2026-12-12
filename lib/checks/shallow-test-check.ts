@@ -1,5 +1,6 @@
 import ts from "typescript"
 import type { Check, Finding } from "../types"
+import { findBundledLiteralTestCase } from "../utils/find-bundled-literal-test-case"
 import { getAssertionLoopBody } from "../utils/get-assertion-loop-body"
 import { hasChangedAssertion } from "../utils/has-changed-assertion"
 import { isTestCall } from "../utils/is-test-call"
@@ -46,7 +47,22 @@ function findShallowTestFindings(params: {
         continue
       }
     }
-    const inTest = insideTest || (ts.isCallExpression(node) && isTestCall(node))
+    const startsTest = ts.isCallExpression(node) && isTestCall(node)
+    if (startsTest) {
+      const line = findBundledLiteralTestCase({ file, call: node, addedLines })
+      if (line !== undefined) {
+        findings.push({
+          checkId: "tests/one-scenario-per-test",
+          level: "warn",
+          filePath: file.fileName,
+          line,
+          message:
+            "Consecutive assertions exercise different literal inputs. If these are independent cases, use separate tests or named test.each cases.",
+          why: "Keep each test focused on one scenario.",
+        })
+      }
+    }
+    const inTest = insideTest || startsTest
     ts.forEachChild(node, (child) => {
       pending.push({ node: child, insideTest: inTest })
     })
