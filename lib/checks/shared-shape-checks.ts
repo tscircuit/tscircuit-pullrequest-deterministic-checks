@@ -1,5 +1,9 @@
 import ts from "typescript"
 import type { Check, CheckContext, Finding } from "../types"
+import {
+  getSchemaImports,
+  type SchemaImports,
+} from "../utils/get-schema-imports"
 
 const checkId = "schema/redeclared-shared-shape"
 const primitiveKinds = new Map([
@@ -25,38 +29,6 @@ interface Declaration {
   endLine: number
   exported: boolean
   fingerprint: string
-}
-
-interface SchemaImports {
-  zod: Set<string>
-  distance: Set<string>
-}
-
-function getSchemaImports(file: ts.SourceFile): SchemaImports {
-  const imports: SchemaImports = { zod: new Set(), distance: new Set() }
-  for (const statement of file.statements) {
-    if (!ts.isImportDeclaration(statement)) continue
-    if (!ts.isStringLiteral(statement.moduleSpecifier)) continue
-    const clause = statement.importClause
-    const bindings = clause?.namedBindings
-    if (clause?.isTypeOnly || !bindings || !ts.isNamedImports(bindings))
-      continue
-    const moduleName = statement.moduleSpecifier.text
-    for (const element of bindings.elements) {
-      if (element.isTypeOnly) continue
-      const importedName = (element.propertyName ?? element.name).text
-      if (moduleName === "zod" && importedName === "z") {
-        imports.zod.add(element.name.text)
-      }
-      if (
-        /^(?:src\/|(?:\.\.?\/)+)units(?:\/index)?$/.test(moduleName) &&
-        importedName === "distance"
-      ) {
-        imports.distance.add(element.name.text)
-      }
-    }
-  }
-  return imports
 }
 
 function propertyName(node: ts.Node): string | undefined {
@@ -201,8 +173,16 @@ function declarations(params: {
           imports,
         })
         if (shape) {
+          const declLine =
+            file.getLineAndCharacterOfPosition(declaration.getStart(file))
+              .line + 1
+          const declEndLine =
+            file.getLineAndCharacterOfPosition(declaration.getEnd()).line + 1
           result.push({
-            ...location,
+            path: params.path,
+            line: declLine,
+            endLine: declEndLine,
+            exported,
             kind: "schema",
             name: declaration.name.text,
             fingerprint: shape,
@@ -230,7 +210,8 @@ const sharedShapeCheck: Check = {
   checkId,
   group: "diff",
   async run(ctx: CheckContext) {
-    if (ctx.source.repoFullName?.toLowerCase() !== "tscircuit/circuit-json") {
+    const repo = ctx.source.pr?.repoFullName ?? ctx.source.repoFullName
+    if (repo?.toLowerCase() !== "tscircuit/circuit-json") {
       return []
     }
     const addedByPath = new Map(
