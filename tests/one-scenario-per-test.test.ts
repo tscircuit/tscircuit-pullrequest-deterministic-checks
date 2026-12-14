@@ -75,3 +75,40 @@ test("ignores an existing pair when only an unrelated line was added", async () 
   )
   expect(findings).toEqual([])
 })
+
+test("warns on consecutive Node strict comparisons of different literal inputs", async () => {
+  const { findings } = await checkExample(
+    `import assert from "node:assert/strict"
+    test("formats units", () => {
+      assert.equal(formatUnit("1ns"), 1)
+      assert.equal(formatUnit("2ns"), 2)
+    })`,
+  )
+  expect(findings).toEqual([
+    expect.objectContaining({ checkId, level: "warn", filePath, line: 4 }),
+  ])
+})
+
+test("allows Node strict assertions on different fields of one result", async () => {
+  const { findings } = await checkExample(
+    `import assert from "node:assert/strict"
+    test("time", () => {
+      const result = parse("1ns")
+      assert.equal(result.value, 1)
+      assert.equal(result.unit, "ns")
+    })`,
+  )
+  expect(findings).toEqual([])
+})
+
+test("ignores an assertion import shadowed by a local receiver", async () => {
+  const { findings } = await checkExample(
+    `import assert from "node:assert/strict"
+    test("custom comparisons", () => {
+      const assert = makeComparator()
+      assert.equal(parse(1), 1)
+      assert.equal(parse(2), 2)
+    })`,
+  )
+  expect(findings).toEqual([])
+})
