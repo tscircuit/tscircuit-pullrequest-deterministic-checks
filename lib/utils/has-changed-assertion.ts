@@ -1,4 +1,5 @@
 import ts from "typescript"
+import { isNodeAssertion } from "./is-node-assertion"
 
 export function hasChangedAssertion(params: {
   file: ts.SourceFile
@@ -24,8 +25,9 @@ export function hasChangedAssertion(params: {
     if (!node || ts.isFunctionLike(node)) continue
     if (
       ts.isCallExpression(node) &&
-      ts.isIdentifier(node.expression) &&
-      node.expression.text === "expect"
+      ((ts.isIdentifier(node.expression) &&
+        node.expression.text === "expect") ||
+        isNodeAssertion(node))
     ) {
       let assertion: ts.Node = node
       while (

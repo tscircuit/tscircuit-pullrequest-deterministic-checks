@@ -79,3 +79,27 @@ test("does not flag an untouched assertion loop", async () => {
   )
   expect(report.findings).toEqual([])
 })
+
+test("reports a loop over Node strict assertions", async () => {
+  const filePath = "tests/ground.test.tsx"
+  const content = `import assert from "node:assert/strict"
+test("stitches", () => {
+  for (const y of [2, -2]) {
+    assert.equal(resolve(y), y < 0)
+  }
+})`
+  const report = await runChecks(
+    createMemorySource({
+      files: { [filePath]: content },
+      diffText: addedFileDiff(filePath, content),
+    }),
+    { checkIdPrefixes: ["tests/keep-tests-shallow"] },
+  )
+  expect(report.findings).toEqual([
+    expect.objectContaining({
+      checkId: "tests/keep-tests-shallow",
+      level: "warn",
+      line: 3,
+    }),
+  ])
+})

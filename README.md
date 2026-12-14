@@ -80,6 +80,11 @@ same equality matcher. It is a narrow heuristic, not proof of separate
 scenarios. Multiple assertions about a single result and named `test.each`
 cases are fine.
 
+Both test rules recognize default imports from Node’s `assert` and
+`assert/strict` modules, including the `node:` prefix. For example,
+`assert.equal(convert(1), 2)` and `assert.equal(convert(2), 4)` exercise
+different literal inputs.
+
 ## Code-mode API
 
 Import the API from `lib/index.ts` in a clone, or from the package after adding it to a Bun project with `bun add github:tscircuit/tscircuit-pullrequest-deterministic-checks`.
