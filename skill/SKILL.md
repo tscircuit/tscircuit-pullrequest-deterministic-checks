@@ -41,6 +41,12 @@ The checker uses TypeScript at runtime to parse source code. Remote PR checks re
 
 When fixing, follow `tscircuit/handbook/guides/code.md` (named-params object or `(params, ctx)`, hoisted helpers, `Map<BrandedId, …>`, google-style casing, no data/info/value/param names) and copy configs from `tscircuit/plop/template-files/` rather than writing your own.
 
+## Updating tscircuit core
+
+If a package depends directly on `tscircuit`, bump only `tscircuit` to pick up a newer core. If no release includes it yet, keep the code change and report the failing CI while you wait. Packages that use only `@tscircuit/core` can bump it directly.
+
+If both packages appear in `dependencies` or `devDependencies`, report the repository name and both manifest lines with their versions. Leave the existing core entry alone unless the user explicitly asks to change or remove it.
+
 ## What still needs you
 
 These came up repeatedly too, but a regex can't judge them. Check them by hand before asking for review:
