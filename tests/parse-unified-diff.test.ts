@@ -28,6 +28,7 @@ test("maps added line numbers across hunks and keeps removed text", () => {
         { line: 16, text: "now" },
       ],
       removedLines: ["before", "then"],
+      removedLineNumbers: [3, 15],
     },
   ])
 })
@@ -64,6 +65,7 @@ test("uses the destination path and records added, deleted, and renamed files", 
       status: "deleted",
       addedLines: [],
       removedLines: ["old content"],
+      removedLineNumbers: [1],
     },
     {
       filePath: "new-name.ts",
