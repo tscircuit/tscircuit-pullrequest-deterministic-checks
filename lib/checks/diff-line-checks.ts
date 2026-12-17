@@ -1,3 +1,4 @@
+import { getDeclaredDependencies } from "./get-declared-dependencies"
 import type { AddedLine, Check, Finding } from "../types"
 import {
   createLinePatternCheck,
@@ -115,42 +116,12 @@ function getDependencyVersions(lines: string[]): Map<PackageName, string> {
   return versionsByName
 }
 
-const DEPENDENCY_SECTION_NAMES = [
-  "dependencies",
-  "devDependencies",
-  "peerDependencies",
-  "optionalDependencies",
-] as const
-
-type DependencyDeclaration = string
-
-/** "name@version" for every entry in a package.json's dependency sections (not scripts, bin, etc). */
-function getDeclaredDependencies(
-  packageJsonText: string | null,
-): Set<DependencyDeclaration> | null {
-  if (!packageJsonText) return null
-  try {
-    const packageJson = JSON.parse(packageJsonText) as Partial<
-      Record<(typeof DEPENDENCY_SECTION_NAMES)[number], Record<string, string>>
-    >
-    // a name can appear in several sections with different versions, so keep every pair
-    return new Set(
-      DEPENDENCY_SECTION_NAMES.flatMap((sectionName) =>
-        Object.entries(packageJson[sectionName] ?? {}).map(
-          ([packageName, version]) => `${packageName}@${version}`,
-        ),
-      ),
-    )
-  } catch {
-    return null
-  }
-}
-
 const dependencyChanges: Check = {
   checkId: "deps",
   group: "diff",
   async run(ctx) {
     const findings: Finding[] = []
+    const repo = ctx.source.pr?.repoFullName ?? ctx.source.repoFullName
     for (const changedFile of ctx.changedFiles) {
       if (
         !/(^|\/)(package\.json|pnpm-workspace\.yaml)$/.test(
@@ -188,6 +159,13 @@ const dependencyChanges: Check = {
           })
           continue
         }
+        // Direct core changes have their own package.json rule.
+        if (
+          packageName === "@tscircuit/core" &&
+          declaredDependencies &&
+          (!repo || /^tscircuit\//i.test(repo))
+        )
+          continue
         if (INDIVIDUAL_TSCIRCUIT_PACKAGE_PATTERN.test(packageName)) {
           findings.push({
             checkId: "imports/use-tscircuit-package",

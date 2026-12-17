@@ -23,6 +23,8 @@ export interface ChangedFile {
   previousFilePath?: string
   addedLines: AddedLine[]
   removedLines: string[]
+  /** Original 1-based positions, parallel to removedLines. */
+  removedLineNumbers?: number[]
 }
 
 export interface PrMetadata {

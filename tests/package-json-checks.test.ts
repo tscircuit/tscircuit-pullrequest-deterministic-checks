@@ -1,3 +1,4 @@
+import { packageJsonDiff } from "./package-json-diff"
 import { expect, test } from "bun:test"
 import { runChecks } from "lib/index"
 import {
@@ -5,21 +6,6 @@ import {
   createMemorySource,
   plopRepoFiles,
 } from "tests/fixtures/memory-source"
-
-function packageJsonDiff(params: {
-  removedLines: string[]
-  addedLines: string[]
-}): string {
-  return [
-    "diff --git a/package.json b/package.json",
-    "--- a/package.json",
-    "+++ b/package.json",
-    `@@ -1,${params.removedLines.length + 1} +1,${params.addedLines.length + 1} @@`,
-    " {",
-    ...params.removedLines.map((line) => `-${line}`),
-    ...params.addedLines.map((line) => `+${line}`),
-  ].join("\n")
-}
 
 async function getOneLineFindings(diffText: string) {
   const report = await runChecks(
