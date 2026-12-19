@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { runChecks } from "../lib"
 import {
   addedFileDiff,
   createMemorySource,
@@ -50,4 +51,26 @@ test("plop's own release workflow (setup-node + npm install -g pver) is not flag
   expect(
     await getCheckIds(createMemorySource({ files, diffText: "" })),
   ).toEqual([])
+})
+
+test("commented-out bun test, typecheck, and format:check commands do not satisfy CI checks", async () => {
+  const files = {
+    ...plopRepoFiles,
+    "tests/a.test.ts":
+      "import { test } from 'bun:test'\ntest('ok', () => {})\n",
+    ".github/workflows/bun-test.yml":
+      "name: Test\non: [push]\njobs:\n  test:\n    steps:\n      - run: echo skipped # bun test\n      # - run: bun test\n",
+    ".github/workflows/bun-typecheck.yml":
+      "name: Typecheck\non: [push]\njobs:\n  tc:\n    steps:\n      # - run: bunx tsc --noEmit\n",
+    ".github/workflows/bun-formatcheck.yml":
+      "name: Format\non: [push]\njobs:\n  fmt:\n    steps:\n      # - run: bun run format:check\n",
+  }
+  const report = await runChecks(createMemorySource({ files, diffText: "" }), {
+    checkIdPrefixes: ["tooling/ci"],
+  })
+  expect(report.findings.map((finding) => finding.message)).toEqual([
+    "pre-existing: no workflow runs `bun test`: add plop's bun-test.yml so tests run in CI",
+    "pre-existing: no workflow matching plop's bun-typecheck.yml",
+    "pre-existing: no workflow matching plop's bun-formatcheck.yml",
+  ])
 })
