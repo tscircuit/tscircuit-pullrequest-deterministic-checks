@@ -13,16 +13,26 @@ export function getDeclaredDependencies(
 ): Set<DependencyDeclaration> | null {
   if (!packageJsonText) return null
   try {
-    const packageJson = JSON.parse(packageJsonText) as Partial<
-      Record<(typeof DEPENDENCY_SECTION_NAMES)[number], Record<string, string>>
-    >
+    const parsedManifest: unknown = JSON.parse(packageJsonText)
+    if (
+      !parsedManifest ||
+      typeof parsedManifest !== "object" ||
+      Array.isArray(parsedManifest)
+    ) {
+      return null
+    }
+    const manifestRecord = parsedManifest as Record<string, unknown>
     // a name can appear in several sections with different versions, so keep every pair
     return new Set(
-      DEPENDENCY_SECTION_NAMES.flatMap((sectionName) =>
-        Object.entries(packageJson[sectionName] ?? {}).map(
+      DEPENDENCY_SECTION_NAMES.flatMap((sectionName) => {
+        const section = manifestRecord[sectionName]
+        if (!section || typeof section !== "object" || Array.isArray(section)) {
+          return []
+        }
+        return Object.entries(section).map(
           ([packageName, version]) => `${packageName}@${version}`,
-        ),
-      ),
+        )
+      }),
     )
   } catch {
     return null
