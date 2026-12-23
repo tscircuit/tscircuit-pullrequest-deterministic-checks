@@ -12,6 +12,7 @@ interface GhPrView {
   body: string
   author: { login: string }
   baseRefOid: string
+  baseRefName: string
   headRefOid: string
   headRepository: { name: string } | null
   headRepositoryOwner: { login: string } | null
@@ -30,10 +31,10 @@ function toGhPrArgs(prRef: string): string[] {
  * GH_REPO / GH_HOST overrides), so its cache key must include all of them.
  */
 function getPrMetadataCacheKey(prRef: string): string {
-  if (!/^\d+$/.test(prRef)) return `pr-view:${prRef}`
+  if (!/^\d+$/.test(prRef)) return `pr-view-v2:${prRef}`
   const ghRepo = process.env.GH_REPO ?? ""
   const ghHost = process.env.GH_HOST ?? ""
-  return `pr-view:${process.cwd()}:${ghHost}:${ghRepo}:${prRef}`
+  return `pr-view-v2:${process.cwd()}:${ghHost}:${ghRepo}:${prRef}`
 }
 
 export async function fetchPrMetadata(
@@ -49,7 +50,7 @@ export async function fetchPrMetadata(
           "view",
           ...toGhPrArgs(prRef),
           "--json",
-          "url,number,title,body,author,baseRefOid,headRefOid,headRepository,headRepositoryOwner,comments",
+          "url,number,title,body,author,baseRefOid,baseRefName,headRefOid,headRepository,headRepositoryOwner,comments",
         ]),
       ) as GhPrView,
   )
@@ -67,6 +68,7 @@ export async function fetchPrMetadata(
     body: prView.body ?? "",
     authorLogin: prView.author.login,
     baseSha: prView.baseRefOid,
+    baseRefName: prView.baseRefName,
     headSha: prView.headRefOid,
     authorCommentBodies: prView.comments
       .filter((comment) => comment.author.login === prView.author.login)
