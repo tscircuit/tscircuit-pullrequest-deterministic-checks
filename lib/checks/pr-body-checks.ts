@@ -25,7 +25,8 @@ const REFERENCE_TOOL_PATTERN =
 const SNAPSHOT_PATTERN = /__snapshots__\/.+\.(png|svg|snap\.svg)$/
 
 function getRepoName(ctx: CheckContext): string {
-  return ctx.source.repoFullName?.split("/")[1] ?? ""
+  const repoFullName = ctx.source.pr?.repoFullName ?? ctx.source.repoFullName
+  return repoFullName?.split("/")[1]?.toLowerCase() ?? ""
 }
 
 function isSourceFile(filePath: string): boolean {
